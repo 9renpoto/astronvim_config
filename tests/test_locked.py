@@ -19,3 +19,11 @@ class LockedTest(unittest.TestCase):
         after = {"a": {"branch": "next", "commit": "1"}}
         self.assertEqual(lock_differences(before, after),
                          ["lockfile a: expected main@1, found next@1"])
+
+    def test_manager_uses_neovim_data_directory(self):
+        from pathlib import Path
+        from unittest.mock import patch
+        from locked import manager_path
+
+        with patch("locked.subprocess.check_output", return_value="data/nvim-data\n"):
+            self.assertEqual(manager_path({}), Path("data/nvim-data/lazy/lazy.nvim"))

@@ -29,6 +29,15 @@ def lock_differences(before, after):
     ]
 
 
+def manager_path(env):
+    data = subprocess.check_output(
+        ["nvim", "--headless", "-u", "NONE", "-i", "NONE",
+         "-c", 'lua io.write(vim.fn.stdpath("data"))', "-c", "qa"],
+        env=env, text=True, encoding="utf-8", timeout=30,
+    )
+    return Path(data.strip()) / "lazy/lazy.nvim"
+
+
 def validate(home):
     config = home / "config/nvim"
     config.mkdir(parents=True)
@@ -38,12 +47,11 @@ def validate(home):
     lock = config / "lazy-lock.json"
     original = json.loads(lock.read_text())
     expected = {k: v["commit"] for k, v in original.items()}
-    lazy = home / "data/nvim/lazy/lazy.nvim"
     env = {k: os.environ[k] for k in (
         "PATH", "SystemRoot", "WINDIR", "COMSPEC", "PATHEXT", "LANG",
         "TEMP", "TMP", "TMPDIR", "TERM", "CI",
     ) if k in os.environ}
-    env.update(HOME=str(home), USERPROFILE=str(home), LAZY=str(lazy),
+    env.update(HOME=str(home), USERPROFILE=str(home),
                LOCALAPPDATA=str(home / "data"), APPDATA=str(home / "config"),
                GIT_TERMINAL_PROMPT="0")
     for key in ("config", "data", "state", "cache"):
@@ -52,6 +60,7 @@ def validate(home):
     def run(*args):
         subprocess.run(args, check=True, cwd=home, env=env, timeout=300)
 
+    lazy = manager_path(env)
     run("git", "clone", "--filter=blob:none", "--no-checkout",
         "https://github.com/folke/lazy.nvim.git", lazy)
     run("git", "-C", lazy, "checkout", "--detach", expected["lazy.nvim"])
