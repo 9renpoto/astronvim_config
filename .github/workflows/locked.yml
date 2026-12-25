@@ -15,7 +15,7 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest]
         version: [stable]
-        mode: [locked, fresh, update]
+        mode: [locked, fresh, sync]
         include:
           # Request one macOS runner while keeping a separate temporary home per mode.
           - os: macos-latest
@@ -50,9 +50,9 @@ jobs:
           (matrix.mode == 'fresh' || matrix.mode == 'all')
         timeout-minutes: 15
         run: python tests/locked.py fresh
-      - name: Check update startup
+      - name: Check sync startup
         if: >-
           !cancelled() && steps.offline.outcome == 'success' &&
-          (matrix.mode == 'update' || matrix.mode == 'all')
+          (matrix.mode == 'sync' || matrix.mode == 'all')
         timeout-minutes: 15
-        run: python tests/locked.py update
+        run: python tests/locked.py sync

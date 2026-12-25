@@ -2,7 +2,7 @@
 
 **Locked** means reproducing the recorded revisions.
 **Fresh** means resolving dependencies without a previous installation or lockfile.
-**Update** means upgrading an existing locked installation.
+**Sync** reconciles a previous plugin selection with current requirements through installation, updates and cleanup.
 
 <details>
 <summary>日本語</summary>
@@ -11,6 +11,6 @@
 
 **Locked** は記録済みのリビジョンを再現する。
 **Fresh** は既存のインストールやロックファイルを使わず依存関係を解決する。
-**Update** は固定済みの環境からアップグレードする。
+**Sync** は追加、更新、削除によって以前のプラグイン構成を現在の設定に合わせる。
 
 </details>
