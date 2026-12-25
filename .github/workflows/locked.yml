@@ -1,4 +1,4 @@
-name: Locked startup
+name: Plugin startup
 on:
   pull_request:
   push:
@@ -13,14 +13,20 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest]
         version: [stable]
+        mode: [locked, fresh, update]
         include:
+          # Request one macOS runner while keeping a separate temporary home per mode.
+          - os: macos-latest
+            version: stable
+            mode: all
           - os: ubuntu-latest
             version: nightly
+            mode: locked
     runs-on: ${{ matrix.os }}
     continue-on-error: ${{ matrix.version == 'nightly' }}
-    timeout-minutes: 15
+    timeout-minutes: ${{ matrix.os == 'macos-latest' && 45 || 15 }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -29,5 +35,24 @@ jobs:
         with:
           neovim: true
           version: ${{ matrix.version }}
-      - run: python -B -m unittest discover -s tests
-      - run: python tests/locked.py
+      - name: Run offline tests
+        id: offline
+        run: python -B -m unittest discover -s tests
+      - name: Check locked startup
+        if: >-
+          !cancelled() && steps.offline.outcome == 'success' &&
+          (matrix.mode == 'locked' || matrix.mode == 'all')
+        timeout-minutes: 15
+        run: python tests/locked.py locked
+      - name: Check fresh startup
+        if: >-
+          !cancelled() && steps.offline.outcome == 'success' &&
+          (matrix.mode == 'fresh' || matrix.mode == 'all')
+        timeout-minutes: 15
+        run: python tests/locked.py fresh
+      - name: Check update startup
+        if: >-
+          !cancelled() && steps.offline.outcome == 'success' &&
+          (matrix.mode == 'update' || matrix.mode == 'all')
+        timeout-minutes: 15
+        run: python tests/locked.py update
