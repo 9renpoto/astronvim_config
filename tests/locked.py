@@ -18,6 +18,17 @@ def differences(expected, actual):
     ]
 
 
+def lock_differences(before, after):
+    def describe(entry):
+        return f"{entry['branch']}@{entry['commit']}" if entry else "missing"
+
+    return [
+        f"lockfile {name}: expected {describe(before.get(name))}, found {describe(after.get(name))}"
+        for name in sorted(before.keys() | after.keys())
+        if before.get(name) != after.get(name)
+    ]
+
+
 def validate(home):
     config = home / "config/nvim"
     config.mkdir(parents=True)
@@ -25,7 +36,8 @@ def validate(home):
         shutil.copy(ROOT / name, config)
     shutil.copytree(ROOT / "lua", config / "lua")
     lock = config / "lazy-lock.json"
-    expected = {k: v["commit"] for k, v in json.loads(lock.read_text()).items()}
+    original = json.loads(lock.read_text())
+    expected = {k: v["commit"] for k, v in original.items()}
     lazy = home / "data/nvim/lazy/lazy.nvim"
     env = {k: os.environ[k] for k in (
         "PATH", "SystemRoot", "WINDIR", "COMSPEC", "PATHEXT", "LANG",
@@ -55,8 +67,7 @@ def validate(home):
                 ["git", "-C", path, "rev-parse", "HEAD"], env=env, text=True
             ).strip()
         errors = differences(expected, actual)
-        if json.loads(lock.read_text()) != json.loads((ROOT / lock.name).read_text()):
-            errors.append("lazy.nvim changed the lockfile during startup")
+        errors.extend(lock_differences(original, json.loads(lock.read_text())))
         return paths, actual, errors
 
     paths, actual, errors = boot()

@@ -1,6 +1,6 @@
 import unittest
 
-from locked import differences
+from locked import differences, lock_differences
 
 
 class LockedTest(unittest.TestCase):
@@ -13,3 +13,9 @@ class LockedTest(unittest.TestCase):
             ["a: expected 1, found 3", "b: expected 2, found missing",
              "c: expected missing, found 4"],
         )
+
+    def test_branch_drift(self):
+        before = {"a": {"branch": "main", "commit": "1"}}
+        after = {"a": {"branch": "next", "commit": "1"}}
+        self.assertEqual(lock_differences(before, after),
+                         ["lockfile a: expected main@1, found next@1"])
